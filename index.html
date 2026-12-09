@@ -380,14 +380,6 @@ body.spec-lock{overflow:hidden}
 .pv-stage.drag{cursor:grabbing}
 .pv-stage img{position:absolute;top:50%;left:50%;max-width:96%;max-height:96%;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
 .pv-hint{margin:0;padding:8px 14px;font-size:13.5px;color:var(--sand-muted);background:var(--sand);border-top:1px solid rgba(32,36,43,.12);text-align:center}
-.vq{position:absolute;top:12px;left:12px;z-index:4}
-.vq-btn{height:36px;padding:0 12px;border-radius:999px;border:none;background:rgba(11,17,32,.78);color:#fff;font:700 13.5px var(--body);cursor:pointer;display:flex;align-items:center;gap:6px}
-.vq-btn:hover{background:var(--amber);color:#17110A}
-.vq-menu{position:absolute;top:42px;left:0;min-width:150px;background:#131B2C;border:1px solid rgba(243,241,236,.18);border-radius:12px;padding:6px;list-style:none;box-shadow:0 12px 30px rgba(0,0,0,.4)}
-.vq-menu[hidden]{display:none}
-.vq-menu button{width:100%;text-align:right;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:#F3F1EC;font:600 14.5px var(--body);cursor:pointer;display:flex;justify-content:space-between;gap:10px}
-.vq-menu button:hover,.vq-menu button[aria-checked="true"]{background:rgba(232,131,58,.18)}
-.vq-menu button[aria-checked="true"]::after{content:"✓";color:var(--amber)}
 .proof-video{position:relative}
 @media (max-width:640px){.pv-dialog{height:calc(100vh - 32px)}.pv-tools button{width:40px;height:40px}}
 
@@ -1149,31 +1141,15 @@ document.addEventListener('keydown',e=>{if(planViewer.hidden)return;
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
 });
 
-/* ─── בורר איכות לסרטון רולס-רויס ─── */
+/* ─── איכות סרטון רולס-רויס: אוטומטית, בלי כפתור (מסך גדול / מסך מלא = איכות גבוהה) ─── */
 document.querySelectorAll('[data-quality]').forEach(box=>{
-  const v=box.querySelector('video'),src=v.querySelector('source');
-  const Q=[['hd','1080p HD',src.dataset.hd],['sd','720p',src.dataset.sd]];
-  const wrap=document.createElement('div');wrap.className='vq';
-  wrap.innerHTML='<button type="button" class="vq-btn" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">⚙</span> <span class="vq-cur"></span><span class="sr-only"> - בחירת איכות סרטון</span></button><ul class="vq-menu" role="menu" hidden></ul>';
-  box.appendChild(wrap);
-  const btn=wrap.querySelector('.vq-btn'),menu=wrap.querySelector('.vq-menu'),cur=wrap.querySelector('.vq-cur');
-  menu.innerHTML=Q.map(q=>'<li role="none"><button type="button" role="menuitemradio" data-q="'+q[0]+'">'+q[1]+'</button></li>').join('');
-  let q=null;
-  function setQ(k,keep){const item=Q.find(x=>x[0]===k);if(!item||q===k)return;const t=v.currentTime,playing=!v.paused;q=k;
-    if(keep!==false){src.src=item[2];v.load();v.addEventListener('loadedmetadata',function f(){v.removeEventListener('loadedmetadata',f);if(t)v.currentTime=t;if(playing)v.play().catch(()=>{});});}
-    else{src.src=item[2];v.load();}
-    cur.textContent=item[1].replace(' HD','');menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.q===k?'true':'false'));}
+  const v=box.querySelector('video'),src=v.querySelector('source');let hd=false;
+  const toHD=keep=>{if(hd)return;hd=true;const t=v.currentTime,playing=!v.paused;src.src=src.dataset.hd;v.load();
+    if(keep)v.addEventListener('loadedmetadata',function f(){v.removeEventListener('loadedmetadata',f);if(t)v.currentTime=t;if(playing)v.play().catch(()=>{});});};
   const saveData=navigator.connection&&navigator.connection.saveData;
-  setQ(!saveData&&Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>=1400?'hd':'sd',false);
-  btn.addEventListener('click',e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',o?'true':'false');if(o)menu.querySelector('[aria-checked="true"]').focus();});
-  menu.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;setQ(b.dataset.q);menu.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();});
-  menu.addEventListener('keydown',e=>{const items=[...menu.querySelectorAll('button')];const i=items.indexOf(document.activeElement);
-    if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus();}if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus();}
-    if(e.key==='Escape'){menu.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();}});
-  document.addEventListener('click',e=>{if(!wrap.contains(e.target)){menu.hidden=true;btn.setAttribute('aria-expanded','false');}});
-  /* מסך מלא -> איכות גבוהה */
-  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===v&&q!=='hd')setQ('hd');});
-  v.addEventListener('webkitbeginfullscreen',()=>{if(q!=='hd')setQ('hd');});
+  if(!saveData&&Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>=1400)toHD(false);
+  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===v)toHD(true);});
+  v.addEventListener('webkitbeginfullscreen',()=>toHD(true));
 });
 
 /* ─── הגנה בסיסית מהורדת סרטונים (תפריט קליק ימני) ─── */
