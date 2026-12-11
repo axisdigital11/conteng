@@ -1168,11 +1168,12 @@ document.querySelectorAll('[data-quality]').forEach(box=>{
 
 /* ─── סטיקר ynet: נפתח לכמה שניות בכניסה לאתר ─── */
 (()=>{const y=document.getElementById('ynetFloat');if(!y)return;
-  const tease=()=>{y.classList.add('open');setTimeout(()=>y.classList.remove('open'),3800);};
-  addEventListener('load',()=>{
+  const tease=()=>{y.classList.add('open');setTimeout(()=>y.classList.remove('open'),2800);};
+  const start=()=>{
     if(document.documentElement.classList.contains('cb-open')&&innerWidth<=820){document.addEventListener('consentchange',()=>setTimeout(tease,700),{once:true});}
-    else setTimeout(tease,1200);
-  });
+    else setTimeout(tease,80);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
 /* ─── הגנה בסיסית מהורדת סרטונים (תפריט קליק ימני) ─── */
